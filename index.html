@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grove • Study workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafaf6;color:#193e35;font:16px/1.5 system-ui}header,nav,.row,button{display:flex;align-items:center;gap:12px}header{justify-content:space-between;padding:18px 6%;border-bottom:1px solid #dedfd6}strong{font: bold 30px Georgia;letter-spacing:-1px}button,textarea{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:0;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:550;justify-content:center}button:hover,.selected{background:#e2ecdf}main{width:min(1080px,92%);margin:38px auto}section{position:relative;overflow:hidden;padding:44px 5%;border-radius:26px;background:#e4eedf}svg{position:absolute;bottom:0;right:0;width:61%;pointer-events:none}h1,h2{font:normal clamp(35px,4vw,55px)/1.07 Georgia;letter-spacing:-1.6px;margin:12px 0 24px}h2{font-size:30px;letter-spacing:-.7px;margin:36px 0 18px}form{position:relative;width:min(610px,100%)}small{font-size:12px;letter-spacing:2px;font-weight:bold}article,details,.tile{background:white;border:1px solid #dedfd6;border-radius:18px;padding:20px}article{box-shadow:0 6px 20px #2548320d}textarea{width:100%;border:0;resize:vertical;min-height:70px;outline-color:#60937d}.primary{background:#195442;color:white;margin-left:auto}.primary:hover{background:#29705a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tile{display:block;text-align:left;font-size:18px}.tile span{display:block;font-size:14px;color:#62726b;font-weight:400;margin-top:8px}i{display:grid;place-items:center;background:#ffebbe;width:44px;height:44px;border-radius:14px;font:26px Georgia;margin-bottom:18px}.tile:nth-child(2) i{background:#e6dffb}.tile:last-child i{background:#d7efe5}details{margin:12px 0}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap;overflow-wrap:anywhere}#out button{border:1px solid #ccdacf;margin:8px 0;text-align:left}#out{overflow-wrap:anywhere}#out article{margin-top:20px}button:disabled{opacity:.7}footer{margin:36px 0;color:#63756f;font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:24px 4% 85px}svg{width:100%}article{padding:12px}.row{flex-wrap:wrap;gap:4px}button{padding:9px;font-size:14px}main{margin:18px auto}header{padding:12px 4%}}
+</style>
+<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="library">My library</button></nav></header>
+<main><div id="desk">
+<section>
+<svg viewBox="0 0 700 420" aria-hidden="true">
+<defs><path id="pine" d="M0 0l-14 40 7-3-15 33 11-4-18 36H29L11 66l11 4L7 37l7 3Z"/></defs>
+<circle cx="495" cy="145" r="87" fill="#ffcb76"/>
+<path fill="#aac7ac" d="M0 420L260 194 316 230 440 129 535 212 700 82V420"/>
+<path fill="#faf6df" d="M377 180L440 129 501 183 452 160 443 174 424 156Z"/>
+<path fill="#709e84" d="M0 420Q285 145 484 257L700 162V420"/>
+<path fill="#417e69" d="M0 420Q300 357 700 208V420"/>
+<g fill="#205745"><path d="M0 420Q410 410 700 300V420"/>
+<use href="#pine" transform="translate(636 144) scale(2)"/><use href="#pine" transform="translate(580 225) scale(1.4)"/><use href="#pine" x="525" y="270"/><use href="#pine" x="467" y="304"/></g>
+<g fill="#113e34"><use href="#pine" transform="translate(693 175) scale(2.6)"/><use href="#pine" transform="translate(603 277) scale(1.6)"/><use href="#pine" x="560" y="330"/></g>
+<path stroke="#254b40" stroke-width="3" fill="none" d="M330 95q10-2 16 6 6-10 15-10M365 65q8 0 12 6 5-9 13-9M398 93q6 0 10 5 5-7 11-7"/>
+</svg>
+<form><small>YOUR AI STUDY SPACE</small><h1>What will you<br>learn today?</h1>
+<article><textarea required maxlength="6000" aria-label="Study topic" placeholder="Ask a question, enter a topic or paste your notes…"></textarea>
+<div class="row"><button type="button" data-mode="tutor" class="selected">AI tutor</button><button type="button" data-mode="cards">Flashcards</button><button type="button" data-mode="quiz">Quiz</button><button class="primary">Start →</button></div></article></form></section>
+<div id="out" aria-live="polite"></div>
+<h2>Explore a topic</h2><div class="grid" id="topics"></div></div>
+<div id="saved" hidden></div>
+<footer>Grove runs locally with Ollama. AI can make mistakes. Check important answers.</footer></main>
+<script>
+const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
+const lessons=[
+['☀','Photosynthesis','Biology','Plants use light energy to turn water and carbon dioxide into sugars, releasing oxygen. Chlorophyll absorbs the light.','Which gas do plants release during photosynthesis?','Oxygen','Nitrogen','Hydrogen'],
+['π','The Pythagorean theorem','Mathematics','In a right triangle, a² + b² = c², where c is the longest side. For legs of length 3 and 4, c² = 9 + 16 = 25.','How long is the hypotenuse in this example?','5','7','25'],
+['◎',"Newton’s first law",'Physics','With zero net force, an object stays at rest or moves at constant velocity. A sliding puck slows because friction acts on it.','What stays constant with zero net force?','Velocity','Position in every case','Distance traveled']]
+let mode='tutor', historyItems=JSON.parse(localStorage.grove||'[]')
+function add(parent,tag,label,click){
+ const node=document.createElement(tag)
+ node.textContent=label
+ if(click)node.onclick=click
+ parent.append(node)
+ return node
+}
+for(const [icon,title,subject,lesson,q,a,b,c] of lessons){
+ const tile=add($('#topics'),'button','',()=>{
+ input.value=title
+ show({title,data:{tutor:lesson,cards:[{front:q,back:a}],quiz:[{question:q,options:[b,a,c],answer:1}]},mode})
+ })
+ tile.className='tile'
+ add(tile,'i',icon)
+ add(tile,'b',title)
+ add(tile,'span',subject+'  ↗')
+}
+function page(saved){
+ $('#desk').hidden=saved
+ $('#saved').hidden=!saved
+ $('#home').classList.toggle('selected',!saved)
+ $('#library').classList.toggle('selected',saved)
+}
+$('#home').onclick=()=>page(false)
+$('#library').onclick=()=>{
+ page(true)
+ const list=$('#saved')
+ list.replaceChildren()
+ add(list,'h2','My library')
+ if(!historyItems.length)add(list,'p','Your AI study sessions will appear here on this device.')
+ historyItems.forEach((item,index)=>{
+ const row=add(list,'article','')
+ add(row,'button',item.mode+' · '+item.title,()=>show(item))
+ add(row,'button','Remove',()=>{
+ historyItems.splice(index,1)
+ localStorage.grove=JSON.stringify(historyItems)
+ $('#library').click()
+ })
+ })
+}
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
+ mode=btn.dataset.mode
+ document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('selected',el===btn))
+})
+function show({title,data,mode}){
+ page(false)
+ out.replaceChildren()
+ add(out,'h2',title)
+ if(mode==='tutor')add(add(out,'article',''),'p',data.tutor)
+ if(mode==='cards')for(const card of data.cards){
+ const detail=add(out,'details','')
+ add(detail,'summary',card.front)
+ add(detail,'p',card.back)
+ }
+ if(mode==='quiz'){
+ let score=0,count=0
+ const status=add(out,'p','Choose one answer per question.')
+ for(const item of data.quiz){
+ const box=add(out,'article','')
+ add(box,'b',item.question)
+ item.options.forEach((option,i)=>add(box,'button',option,()=>{
+ box.querySelectorAll('button').forEach(btn=>btn.disabled=true)
+ const correct=i===Number(item.answer)
+ if(correct)score++
+ add(box,'p',correct?'✓ Correct!':'Correct answer: '+item.options[item.answer])
+ status.textContent='Score: '+score+' / '+(++count)+' answered'
+ }))
+ }
+ }
+ out.scrollIntoView({behavior:'smooth'})
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const topic=input.value.trim(), key=mode, start=$('.primary')
+ if(!topic||start.disabled)return
+ start.disabled=true
+ out.textContent='Preparing your study session…'
+ try{
+ const res=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,mode:key})})
+ const data=await res.json(), items=data[key]
+ if(key==='tutor'? !items||typeof items!=='string': !Array.isArray(items)||!items.length||items.some(x=>key==='cards'?!x.front||!x.back:!x.question||!Array.isArray(x.options)||!x.options[x.answer]))throw Error()
+ const item={title:topic.slice(0,90),mode:key,data}
+ show(item)
+ historyItems=[item,...historyItems].slice(0,40)
+ try{localStorage.grove=JSON.stringify(historyItems)}catch{add(out,'p','Browser storage full. Session was not saved.')}
+ }catch{out.textContent='Could not generate a lesson. Check Ollama and the installed model, then retry. You can also explore a built-in topic below.'}
+ finally{start.disabled=false}
+}
+</script></html>

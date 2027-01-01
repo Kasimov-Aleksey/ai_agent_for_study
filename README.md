@@ -1,0 +1,18 @@
+# Grove
+
+An English-language study assistant powered by a local Ollama model. Ask for explanations, generate flashcards from notes or take a scored multiple-choice quiz. Three built-in topics work without a model.
+
+## Run locally
+
+Install Node.js 20+ and Ollama. Start Ollama if it isn't already running, then run
+
+```sh
+ollama pull qwen2.5:3b
+node server.mjs
+```
+
+Open [Grove](http://127.0.0.1:3752). No npm dependencies or API keys are required. To use another installed model, run `MODEL=model-name node server.mjs`.
+
+The server listens on loopback and sends prompts to Ollama on port 11434. The browser stores up to 40 generated sessions in local storage, including the first 90 characters of each prompt. Remove sessions in My library. Verify AI answers and grading before relying on them.
+
+This is a local application. GitHub Pages alone cannot run its Node backend.
