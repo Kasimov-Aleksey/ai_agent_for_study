@@ -1,655 +1,259 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grove • Study workspace</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#fafaf6;color:#193e35;font:16px/1.5 system-ui}header,nav,.row,button{display:flex;align-items:center;gap:12px}header{justify-content:space-between;padding:18px 6%;border-bottom:1px solid #dedfd6}strong{font: bold 30px Georgia;letter-spacing:-1px}button,textarea{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:0;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:550;justify-content:center}button:hover,.selected{background:#e2ecdf}main{width:min(1080px,92%);margin:38px auto}section{position:relative;overflow:hidden;padding:44px 5%;border-radius:26px;background:#e4eedf}svg{position:absolute;bottom:0;right:0;width:61%;pointer-events:none}h1,h2{font:normal clamp(35px,4vw,55px)/1.07 Georgia;letter-spacing:-1.6px;margin:12px 0 24px}h2{font-size:30px;letter-spacing:-.7px;margin:36px 0 18px}form{position:relative;width:min(610px,100%)}small{font-size:12px;letter-spacing:2px;font-weight:bold}article,details,.tile{background:white;border:1px solid #dedfd6;border-radius:18px;padding:20px}article{box-shadow:0 6px 20px #2548320d}textarea{width:100%;border:0;resize:vertical;min-height:70px;outline-color:#60937d}.primary{background:#195442;color:white;margin-left:auto}.primary:hover{background:#29705a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tile{display:block;text-align:left;font-size:18px}.tile span{display:block;font-size:14px;color:#62726b;font-weight:400;margin-top:8px}i{display:grid;place-items:center;background:#ffebbe;width:44px;height:44px;border-radius:14px;font:26px Georgia;margin-bottom:18px}.tile:nth-child(2) i{background:#e6dffb}.tile:last-child i{background:#d7efe5}details{margin:12px 0}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap;overflow-wrap:anywhere}#out button{border:1px solid #ccdacf;margin:8px 0;text-align:left}#out{overflow-wrap:anywhere}#out article{margin-top:20px}button:disabled{opacity:.7}footer{margin:36px 0;color:#63756f;font-size:13px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:24px 4% 85px}svg{width:100%}article{padding:12px}.row{flex-wrap:wrap;gap:4px}button{padding:9px;font-size:14px}main{margin:18px auto}header{padding:12px 4%}}
-@media(max-width:480px){header{flex-direction:column;gap:4px}nav{gap:4px}}
-
-[hidden]{display:none!important}
-#taskForm{width:100%;flex-wrap:wrap;align-items:end}
-#taskForm label:first-child,#tasks label{flex:1;min-width:170px}
-#taskForm input{display:block;width:100%;padding:12px;border:1px solid #becfbe;border-radius:10px;font:inherit;color:inherit;margin-top:5px}
-#taskForm button{margin:0;min-height:49px}
-#tasks article{margin-top:12px;flex-wrap:wrap}
-#tasks label{overflow-wrap:anywhere;cursor:pointer}
-#tasks label div{font-size:14px;margin-left:32px;color:#577368}
-#tasks input{width:18px;height:18px;accent-color:#195442;vertical-align:middle;margin:0 14px 0 0}
-#filters,nav{flex-wrap:wrap;justify-content:center}
-#filters{justify-content:flex-start}
-@media(max-width:600px){header{flex-direction:column}#tasks label,#taskForm label{flex-basis:100%}}
-
-#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:15px 0}
-#days b{font-size:13px}
-#days button{position:relative;padding:4px;min-height:54px;background:#f4f6ef;gap:3px;flex-direction:column}
-#days button.today{outline:2px solid #347a62}
-#days button:hover,#days button[aria-pressed=true]{background:#c7e4ce}
-#days span{background:#28674e;color:white;font-size:12px;border-radius:20px;min-width:20px}
-#days>span{background:none}
-#calendar .row{justify-content:center;flex-wrap:wrap}
-#alerts article{background:#fff0ca;margin-bottom:12px;overflow-wrap:anywhere;justify-content:space-between}
-#alerts b{min-width:0}
-#taskForm label{min-width:0}
-@media(max-width:600px){#calendar{padding:9px}#taskForm input{min-width:0;max-width:100%}}
-
-dialog{width:min(460px,94%);border:0;border-radius:22px;padding:26px;color:inherit;background:#fafaf6}
-dialog::backdrop{background:#102e2866}
-#preferences{width:100%;font-size:14px}
-#preferences h2{margin:12px 0 20px}
-#preferences label{display:block;font-weight:600;margin:12px 0}
-#preferences input,#preferences select{display:block;width:100%;padding:12px;border:1px solid #becfbe;border-radius:10px;font:inherit;color:inherit;background:white;margin-top:5px}
-#preferences .row label{flex:1;min-width:120px}
-#preferences h2{font-size:25px;margin-bottom:4px}
-#preferences .row,form .row{flex-wrap:wrap}
-#preferences p{font-size:13px}
-#settings{overflow:auto;max-height:92dvh}
-#taskForm label:first-child{min-width:min(100%,210px)}
-@media(max-width:980px){header{flex-direction:column}nav{gap:4px}}
-@media(max-width:600px){#taskForm label:first-child{flex-basis:100%}}
-:root[data-theme=dark]{color-scheme:dark;--panel:#1b302c;--line:#39534a;--sub:#b6cdc3}
-[data-theme=dark] body,[data-theme=dark] dialog{background:#10201e;color:#edf6ec}
-[data-theme=dark] :is(header,article,.tile,details,#out button){border-color:var(--line)}
-[data-theme=dark] :is(article,.tile,details){background:var(--panel)}
-[data-theme=dark] section{background:#203f36}
-[data-theme=dark] svg{filter:brightness(.65) saturate(.8)}
-[data-theme=dark] :is(.tile span,footer,#tasks label div){color:var(--sub)}
-[data-theme=dark] i{color:#193e35}
-[data-theme=dark] :is(textarea,#preferences input,#preferences select,#taskForm input){background:#152724;color:inherit;border-color:var(--line)}
-[data-theme=dark] textarea::placeholder,[data-theme=dark] input::placeholder{color:#a7beb4}
-[data-theme=dark] #days button{background:#243c35}
-[data-theme=dark] :is(button:hover,.selected,#days button:hover,#days button[aria-pressed=true]){background:#365b50}
-[data-theme=dark] #days button.today{outline-color:#99dab6}
-[data-theme=dark] .primary{background:#96dbb7;color:#10201e}
-[data-theme=dark] #alerts article{background:#584522}
-[data-theme=dark] #tasks label div.late{color:#ffa899}
-#tasks label div.late{color:#ad412a}
-
-#out .answers{display:grid;gap:8px;margin-top:14px}
-#out .answers button{margin:0;justify-content:flex-start;overflow-wrap:anywhere}
-#out .answers button:disabled{cursor:default;opacity:1;background:transparent}
-#out .answers .right:disabled{background:#e2f4e7;color:#195442;border-color:#6fa789}
-#out .answers .wrong:disabled{background:#ffede5;color:#8f3421;border-color:#c88370}
-[data-theme=dark] #out .answers .right:disabled{background:#214d3d;color:#aff3c9}
-[data-theme=dark] #out .answers .wrong:disabled{background:#532f2c;color:#ffc2b2}
-#out .answers+p{margin:12px 0 0;font-weight:600}
-#out .results{flex-wrap:wrap}
-#out .results strong{margin-right:auto;font-size:24px}
-@media(max-width:480px){
- #out .results strong{width:100%}
- #out .results button{flex:1;margin:4px 0 0}
-}
-</style>
-<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button><button id="openSettings">Settings</button></nav></header>
-<main><div id="alerts" aria-live="polite"></div><div id="desk">
-<section>
-<svg viewBox="0 0 700 420" aria-hidden="true">
-<defs><path id="pine" d="M0 0l-14 40 7-3-15 33 11-4-18 36H29L11 66l11 4L7 37l7 3Z"/></defs>
-<circle cx="495" cy="145" r="87" fill="#ffcb76"/>
-<path fill="#aac7ac" d="M0 420L260 194 316 230 440 129 535 212 700 82V420"/>
-<path fill="#faf6df" d="M377 180L440 129 501 183 452 160 443 174 424 156Z"/>
-<path fill="#709e84" d="M0 420Q285 145 484 257L700 162V420"/>
-<path fill="#417e69" d="M0 420Q300 357 700 208V420"/>
-<g fill="#205745"><path d="M0 420Q410 410 700 300V420"/>
-<use href="#pine" transform="translate(636 144) scale(2)"/><use href="#pine" transform="translate(580 225) scale(1.4)"/><use href="#pine" x="525" y="270"/><use href="#pine" x="467" y="304"/></g>
-<g fill="#113e34"><use href="#pine" transform="translate(693 175) scale(2.6)"/><use href="#pine" transform="translate(603 277) scale(1.6)"/><use href="#pine" x="560" y="330"/></g>
-<path stroke="#254b40" stroke-width="3" fill="none" d="M330 95q10-2 16 6 6-10 15-10M365 65q8 0 12 6 5-9 13-9M398 93q6 0 10 5 5-7 11-7"/>
-</svg>
-<form><small id="provider">AI OFF · BUILT-IN TOPICS AVAILABLE</small><h1>What will you<br>learn today?</h1>
-<article><textarea required maxlength="6000" aria-label="Study topic" placeholder="Ask a question, enter a topic or paste your notes…"></textarea>
-<div class="row"><button type="button" data-mode="tutor" class="selected">AI tutor</button><button type="button" data-mode="cards">Flashcards</button><button type="button" data-mode="quiz">Quiz</button><button class="primary">Start →</button></div></article></form></section>
-<div id="out" aria-live="polite"></div>
-<h2>Explore a topic</h2><div class="grid" id="topics"></div></div>
-<div id="saved" hidden></div>
-<div id="focusPanel" hidden>
-<section style="text-align:center">
-<small>FOCUS TIMER</small>
-<div class="row" style="justify-content:center;margin-top:20px">
-<button data-duration="25">Focus · 25 min</button>
-<button data-duration="5">Break · 5 min</button>
-</div>
-<div id="time" style="font:clamp(72px,14vw,132px) Georgia;font-variant-numeric:tabular-nums">25:00</div>
-<progress id="elapsed" style="width:min(360px,90%);accent-color:#195442" value="0" max="1500"></progress>
-<div class="row" style="justify-content:center;margin-top:18px">
-<button id="toggle" class="primary" style="margin:0;width:130px">Start</button>
-<button id="reset">Reset</button></div>
-<div role="status" id="notice"></div>
-</section>
-<h2>Your focus history</h2>
-<div class="grid" id="stats"></div>
-<p>Finish a 25-minute session to add it to your history. Breaks don’t count.</p>
-</div>
-<div id="plannerPanel" hidden>
-<section>
-<small>STUDY PLANNER</small>
-<h1>Plan your week</h1>
-<form id="taskForm" class="row">
-<label>Task<input id="taskName" required maxlength="160" placeholder="Review chapter 3"></label>
-<label>Deadline<input id="due" required type="date"></label>
-<label>Reminder (optional)<input type="datetime-local" id="remind"></label>
-<button class="primary" id="saveTask">Add task</button>
-<button type="button" id="cancelTask" hidden>Cancel</button>
-</form>
-</section>
-<div class="row" style="flex-wrap:wrap"><button id="notify">Enable browser alerts</button>Keep Grove open for timely reminders.</div>
-<article id="calendar">
-<div class="row"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button><button id="current">Today</button></div>
-<div id="days"></div>
-<div style="font-size:13px">Numbers show open tasks · Red means overdue · ✓ All done</div>
-</article>
-<h2 id="summary"></h2>
-<div id="filters" class="row">
-<button class="selected">All</button><button>Today</button><button>Overdue</button><button>Upcoming</button><button>Completed</button>
-</div>
-<div id="tasks"></div>
-</div>
-<dialog id="settings" aria-labelledby="settingsTitle">
-<form id="preferences" autocomplete="off">
-<small>GROVE SETTINGS</small>
-<h2 id="settingsTitle">Appearance</h2>
-<div class="row">
-<label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
-</div>
-<h2>AI connection</h2>
-<label>Provider<select id="source">
-<option value="off">Off</option>
-<option value="api">API · Chat Completions</option>
-<option value="ollama">Ollama · Local</option>
-<option value="server" hidden>Server configuration</option>
-</select></label>
-<label>Model<input id="model" required maxlength="160"></label>
-<label>HTTPS endpoint<input id="endpoint" type="url" required placeholder="https://example.com/v1/chat/completions"></label>
-<label>API key<input id="secret" type="password" required autocomplete="off"></label>
-<p id="hint"></p>
-<p>The theme is saved on this device. AI settings last until reload.</p>
-<div class="row"><button type="button" id="cancelSettings">Cancel</button><button class="primary">Save settings</button></div>
-</form>
-</dialog>
-<footer>Grove stores study history on this device. AI can make mistakes. Check important answers.</footer></main>
-<script src="./quiz.js"></script>
-<script>
-const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
-document.documentElement.dataset.theme=localStorage.groveTheme==='dark'?'dark':'light'
-const lessons=[
- {
-  icon:'☀',title:'Photosynthesis',subject:'Biology',
-  tutor:'Plants use light energy to turn water and carbon dioxide into sugars, releasing oxygen. Chlorophyll absorbs the light.',
-  quiz:[
-   {question:'Which gas do plants release during photosynthesis?',options:['Oxygen','Nitrogen','Hydrogen'],answer:0},
-   {question:'Which pigment absorbs light for photosynthesis?',options:['Starch','Glucose','Chlorophyll'],answer:2},
-   {question:'Where does the carbon in plant sugars come from?',options:['Water','Carbon dioxide','Sunlight'],answer:1}
-  ]
- },
- {
-  icon:'π',title:'The Pythagorean theorem',subject:'Mathematics',
-  tutor:'In a right triangle, a² + b² = c², where c is the hypotenuse, the longest side. For legs of length 3 and 4, c² = 9 + 16 = 25, so c = 5.',
-  quiz:[
-   {question:'Which triangles satisfy a² + b² = c² for side lengths a, b and c?',options:['All triangles','Right triangles','Equilateral triangles'],answer:1},
-   {question:'Which side of a right triangle is the hypotenuse?',options:['The longest side','The shortest side','Either leg'],answer:0},
-   {question:'How long is the hypotenuse if the legs have lengths 3 and 4?',options:['7','25','5'],answer:2}
-  ]
- },
- {
-  icon:'◎',title:'Newton’s first law',subject:'Physics',
-  tutor:'With zero net force, an object stays at rest or moves at constant velocity. A sliding puck slows because friction acts on it.',
-  quiz:[
-   {question:'What stays constant with zero net force?',options:['Position in every case','Distance traveled','Velocity'],answer:2},
-   {question:'What slows a puck sliding across a rough, level surface?',options:['Friction','Gravity alone','Inertia'],answer:0},
-   {question:'How does a moving puck travel if all forces balance?',options:['It slows to a stop','In a straight line at constant speed','In a circle'],answer:1}
-  ]
- }
-]
-let mode='tutor', historyItems=JSON.parse(localStorage.grove||'[]')
-function add(parent,tag,label,click){
- const node=document.createElement(tag)
- node.textContent=label
- if(click)node.onclick=click
- parent.append(node)
- return node
-}
-for(const {icon,title,subject,tutor,quiz} of lessons){
- const tile=add($('#topics'),'button','',()=>{
-  input.value=title
-  const cards=quiz.map(item=>({front:item.question,back:item.options[item.answer]}))
-  show({title,data:{tutor,cards,quiz},mode})
- })
- tile.className='tile'
- add(tile,'i',icon)
- add(tile,'b',title)
- add(tile,'span',subject+'  ↗')
-}
-function page(saved,focus=false,planning=false){
- $('#plannerPanel').hidden=!planning
- $('#planner').classList.toggle('selected',planning)
- $('#focusPanel').hidden=!focus
- $('#focus').classList.toggle('selected',focus)
- if(focus)stats()
- $('#desk').hidden=saved||focus||planning
- $('#saved').hidden=!saved
- $('#home').classList.toggle('selected',!saved&&!focus&&!planning)
- $('#library').classList.toggle('selected',saved)
-}
-$('#home').onclick=()=>page(false)
-$('#library').onclick=()=>{
- page(true)
- const list=$('#saved')
- list.replaceChildren()
- add(list,'h2','My library')
- if(!historyItems.length)add(list,'p','Your AI study sessions will appear here on this device.')
- historyItems.forEach((item,index)=>{
- const row=add(list,'article','')
- add(row,'button',item.mode+' · '+item.title,()=>show(item))
- add(row,'button','Remove',()=>{
- historyItems.splice(index,1)
- localStorage.grove=JSON.stringify(historyItems)
- $('#library').click()
- })
- })
-}
-const modeButtons=document.querySelectorAll('[data-mode]')
-function selectMode(next){
- mode=next
- for(const button of modeButtons)button.classList.toggle('selected',button.dataset.mode===mode)
-}
-for(const button of modeButtons)button.onclick=()=>selectMode(button.dataset.mode)
-function showQuiz(panel,quiz,questions=quiz){
- panel.replaceChildren()
- const round=createRound(questions)
- const label=questions===quiz?'Quiz':'Review'
- const status=add(panel,'p',label+' · 0 of '+round.length+' answered · Choose one answer per question.')
- function retry(items){
-  showQuiz(panel,quiz,items)
-  out.scrollIntoView({block:'start'})
- }
- function updateScore(){
-  const {answered,correct,missed}=roundResult(round)
-  status.textContent=label+' · '+answered+' of '+round.length+' answered · '+correct+' correct'
-  if(answered!==round.length)return
-  const results=add(panel,'article','')
-  results.className='row results'
-  add(results,'strong',correct+' / '+round.length+' correct')
-  if(missed.length)add(results,'button','Retry missed ('+missed.length+')',()=>retry(missed)).className='primary'
-  add(results,'button','Restart quiz',()=>retry(quiz))
-  results.scrollIntoView({block:'nearest'})
- }
- round.forEach((item,index)=>{
-  const box=add(panel,'article','')
-  add(box,'b',(index+1)+'. '+item.question)
-  const answers=add(box,'div','')
-  answers.className='answers'
-  item.options.forEach((option,i)=>add(answers,'button',option,()=>{
-   if(item.choice!==null)return
-   item.choice=i
-   for(const button of answers.children)button.disabled=true
-   answers.children[item.answer].className='right'
-   const right=i===item.answer
-   if(!right)answers.children[i].className='wrong'
-   add(box,'p',right?'✓ Correct!':'Your answer: '+option+' · Correct answer: '+item.options[item.answer])
-   updateScore()
-  }))
- })
- status.tabIndex=-1
- status.focus({preventScroll:true})
-}
-function show({title,data,mode}){
- page(false)
- selectMode(mode)
- out.replaceChildren()
- add(out,'h2',title)
- if(mode==='tutor')add(add(out,'article',''),'p',data.tutor)
- if(mode==='cards')for(const card of data.cards){
- const detail=add(out,'details','')
- add(detail,'summary',card.front)
- add(detail,'p',card.back)
- }
- if(mode==='quiz'){
-  if(isQuiz(data.quiz))showQuiz(add(out,'div',''),data.quiz)
-  else add(out,'p','This quiz has invalid questions or answers. Please generate a new quiz.')
- }
- out.scrollIntoView({behavior:'smooth'})
-}
-let connection=null, serverChoice='off'
-const settings=$('#settings'), source=$('#source'), model=$('#model'), endpoint=$('#endpoint'), secret=$('#secret')
-function displayChoice(){
- const choice=connection?.type||serverChoice
- $('#provider').textContent={api:'AI · EXTERNAL API',ollama:'AI · LOCAL OLLAMA',off:'AI OFF · BUILT-IN TOPICS AVAILABLE'}[choice]
-}
-fetch('/provider').then(r=>r.text()).then(value=>{
- if(['api','ollama'].includes(value)){
-  serverChoice=value
-  source.lastElementChild.hidden=false
-  source.lastElementChild.textContent='Server configuration · '+value
-  displayChoice()
- }
-}).catch(()=>{})
-function fields(){
- const api=source.value==='api', local=source.value==='ollama'
- for(const field of [model,endpoint,secret]){
-  field.disabled=field.parentElement.hidden=!(api||field===model&&local)
-  field.setCustomValidity('')
- }
- model.placeholder=local?'e.g. qwen2.5:3b':'Enter the provider’s model ID'
- $('#hint').textContent=api?'Use a trusted endpoint. It receives your API key and study prompts when you start a session.':local?'Use an installed model on localhost:11434.':source.value==='off'?'Built-in study topics remain available.':'Use the provider configured on the server.'
-}
-$('#openSettings').onclick=()=>{
- source.value=connection?.type||(serverChoice==='off'?'off':'server')
- model.value=connection?.model||''
- endpoint.value=connection?.url||''
- secret.value=connection?.key||''
- fields()
- $('#theme').value=document.documentElement.dataset.theme
- settings.showModal()
- settings.scrollTop=0
-}
-source.onchange=()=>{
- model.value=secret.value=endpoint.value=''
- fields()
-}
-endpoint.oninput=()=>{secret.value='';endpoint.setCustomValidity('')}
-for(const field of [model,secret])field.oninput=()=>field.setCustomValidity('')
-$('#cancelSettings').onclick=()=>settings.close()
-settings.onclose=()=>{secret.value=''}
-$('#preferences').onsubmit=e=>{
- e.preventDefault()
- const type=source.value
- for(const field of [model,secret]){
-  if(!field.disabled&&!field.value.trim()){
-   field.setCustomValidity('Enter a value.')
-   return field.reportValidity()
-  }
- }
- if(type==='api'){
-  const url=new URL(endpoint.value)
-  if(url.protocol!=='https:'||url.username||url.password){
-   endpoint.setCustomValidity('Use HTTPS without embedded credentials.')
-   return endpoint.reportValidity()
-  }
- }
- connection=type==='server'?null:{type}
- if(type==='api'||type==='ollama')connection.model=model.value.trim()
- if(type==='api')Object.assign(connection,{url:endpoint.value,key:secret.value.trim()})
- document.documentElement.dataset.theme=$('#theme').value
- localStorage.groveTheme=$('#theme').value
- displayChoice()
- settings.close()
-}
-$('form').onsubmit=async e=>{
- e.preventDefault()
- const topic=input.value.trim(), key=mode, start=$('.primary')
- if(!topic||start.disabled)return
- start.disabled=true
- out.textContent='Preparing your study session…'
- try{
- const res=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,mode:key,connection})})
- if(res.status===503){
-  out.textContent='AI is off. Choose a built-in topic below or choose a provider in Settings.'
-  return
- }
- const data=await res.json(), items=data[key]
- if(key==='tutor' && (typeof items!=='string'||!items))throw Error()
- if(key==='cards' && (!Array.isArray(items)||!items.length||items.some(x=>!x.front||!x.back)))throw Error()
- if(key==='quiz' && !isQuiz(items))throw Error()
- const item={title:topic.slice(0,90),mode:key,data}
- show(item)
- historyItems=[item,...historyItems].slice(0,40)
- try{localStorage.grove=JSON.stringify(historyItems)}catch{add(out,'p','Browser storage full. Session was not saved.')}
- }catch{out.textContent='Could not generate a lesson. Check your AI provider settings, then retry. You can also explore a built-in topic below.'}
- finally{start.disabled=false}
-}
-$('#focus').onclick=()=>page(false,true)
-const timerKey='grove.timer'
-const fresh=minutes=>({minutes,left:minutes*60,end:0})
-let timer=JSON.parse(localStorage.getItem(timerKey))||fresh(25)
-function persist(){
- localStorage.setItem(timerKey,JSON.stringify(timer))
-}
-function stats(){
- const dates=JSON.parse(localStorage.groveSessions||'[]')
- const today=new Date().toDateString()
- const week=new Date()
- week.setHours(0,0,0,0)
- week.setDate(week.getDate()-6)
- $('#stats').replaceChildren()
- for(const [label,value] of [
-  ['Today',dates.filter(t=>new Date(t).toDateString()===today).length*25+' min'],
-  ['Last 7 days',dates.filter(t=>t>=week).length*25+' min'],
-  ['Total sessions',dates.length]
- ]){
-  const card=add($('#stats'),'article','')
-  add(card,'small',label.toUpperCase())
-  add(card,'div','').appendChild(document.createElement('strong')).textContent=value
- }
-}
-function tick(){
- if(timer.end){
-  timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000))
-  if(!timer.left){
-   if(timer.minutes===25){
-    const dates=JSON.parse(localStorage.groveSessions||'[]')
-    localStorage.groveSessions=JSON.stringify([...new Set([...dates,timer.end])])
-    stats()
-   }
-   timer.end=0
-   persist()
-  }
- }
- const digits=n=>String(n).padStart(2,'0')
- const time=digits(Math.floor(timer.left/60))+':'+digits(timer.left%60)
- $('#time').textContent=time
- $('#focus').textContent=timer.end?time:'Focus'
- $('#toggle').textContent=timer.end?'Pause':!timer.left?'Start again':timer.left===timer.minutes*60?'Start':'Resume'
- $('#elapsed').max=timer.minutes*60
- $('#elapsed').value=timer.minutes*60-timer.left
- const message=timer.left?'':timer.minutes===25?'Session complete! Time for a break.':'Break complete! Ready to focus?'
- if($('#notice').textContent!==message)$('#notice').textContent=message
- document.querySelectorAll('[data-duration]').forEach(btn=>{
-  btn.classList.toggle('selected',+btn.dataset.duration===timer.minutes)
-  btn.disabled=!!timer.end
- })
-}
-function resetTimer(minutes){
- timer=fresh(minutes)
- persist()
- tick()
-}
-document.querySelectorAll('[data-duration]').forEach(btn=>btn.onclick=()=>resetTimer(+btn.dataset.duration))
-$('#reset').onclick=()=>resetTimer(timer.minutes)
-$('#toggle').onclick=()=>{
- const running=timer.end
- tick()
- if(running)timer.end=0
- else{
-  if(!timer.left)timer=fresh(timer.minutes)
-  timer.end=Date.now()+timer.left*1000
- }
- persist()
- tick()
-}
-window.addEventListener('storage',e=>{
- if(e.key===timerKey&&e.newValue)timer=JSON.parse(e.newValue)
- stats()
- tick()
-})
-stats()
-tick()
-setInterval(tick,1000)
-const localDay=()=>{
- const d=new Date()
- return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-}
-let tasks=JSON.parse(localStorage.groveTasks||'[]'), editing=null, filter='All'
-const taskName=$('#taskName'), due=$('#due')
-function clearTask(){
- editing=null
- $('#taskForm').reset()
- due.value=localDay()
- $('#saveTask').textContent='Add task'
- $('#cancelTask').hidden=true
-}
-function saveTasks(next){
- try{localStorage.groveTasks=JSON.stringify(next)}
- catch{alert('Storage is full. Your change was not saved.');return false}
- tasks=next
- renderTasks()
- return true
-}
-function renderTasks(){
- drawCalendar()
- reminders()
- const today=localDay()
- const status=t=>t.done?'Completed':t.date<today?'Overdue':t.date===today?'Today':'Upcoming'
- const list=$('#tasks')
- list.replaceChildren()
- $('#summary').textContent=tasks.filter(t=>!t.done).length+' open · '+tasks.filter(t=>status(t)==='Overdue').length+' overdue'
- if(selectedDay)$('#summary').textContent='Tasks · '+selectedDay
- const visible=tasks.filter(t=>selectedDay?t.date===selectedDay:filter==='All'||status(t)===filter)
- visible.sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date))
- if(!visible.length)add(list,'p',tasks.length?'No tasks in this view.':'Add your first task above.')
- for(const t of visible){
-  const row=add(list,'article','')
-  row.className='row'
-  const label=add(row,'label','')
-  const check=add(label,'input','')
-  check.type='checkbox'
-  check.checked=t.done
-  check.onchange=()=>{
-   if(!saveTasks(tasks.map(x=>x===t?{...x,done:check.checked}:x)))check.checked=t.done
-  }
-  add(label,t.done?'s':'b',t.name)
-  const date=new Date(t.date+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
-  const stamp=add(label,'div',status(t)+' · '+date+(t.remind?' · Reminder '+t.remind.replace('T',' '):''))
-  if(status(t)==='Overdue')stamp.className='late'
-  add(row,'button','Edit',()=>{
-   editing=t.id
-   taskName.value=t.name
-   due.value=t.date
-   $('#remind').value=t.remind||''
-   $('#saveTask').textContent='Save changes'
-   $('#cancelTask').hidden=false
-   taskName.focus()
-  })
-  add(row,'button','Delete',()=>{
-   if(confirm('Delete “'+t.name+'”?')&&saveTasks(tasks.filter(x=>x!==t))&&editing===t.id)clearTask()
-  })
- }
-}
-$('#taskForm').onsubmit=e=>{
- e.preventDefault()
- const name=taskName.value.trim()
- if(!name)return taskName.focus()
- const data={name,date:due.value,remind:$('#remind').value}
- const next=editing?tasks.map(t=>t.id===editing?{...t,...data}:t):[...tasks,{...data,id:crypto.randomUUID(),done:false}]
- if(saveTasks(next)){
-  clearTask()
-  $('#filters button').click()
- }
-}
-$('#cancelTask').onclick=clearTask
-for(const button of document.querySelectorAll('#filters button')){
- button.onclick=()=>{
-  selectedDay=''
-  $('#filters .selected')?.classList.remove('selected')
-  button.classList.add('selected')
-  filter=button.textContent
-  renderTasks()
- }
-}
-$('#planner').onclick=()=>{
- page(false,false,true)
- renderTasks()
-}
-clearTask()
-let lastDay=localDay()
-setInterval(()=>{
- if(lastDay!==localDay()){
-  lastDay=localDay()
-  renderTasks()
- }
-},30000)
-window.addEventListener('storage',e=>{
- if(e.key==='groveTasks'){
-  tasks=JSON.parse(e.newValue||'[]')
-  renderTasks()
- }
-})
-let month=new Date(), selectedDay=''
-month.setDate(1)
-function drawCalendar(){
- const year=month.getFullYear(), m=month.getMonth()
- $('#month').textContent=month.toLocaleDateString('en-US',{month:'long',year:'numeric'})
- const grid=$('#days')
- grid.replaceChildren()
- for(const day of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])add(grid,'b',day)
- for(let i=0;i<(month.getDay()+6)%7;i++)add(grid,'span','')
- for(let n=1;n<=new Date(year,m+1,0).getDate();n++){
-  const date=[year,String(m+1).padStart(2,'0'),String(n).padStart(2,'0')].join('-')
-  const entries=tasks.filter(t=>t.date===date)
-  const btn=add(grid,'button',n,()=>{
-   selectedDay=date
-   if(!editing)due.value=date
-   $('#filters .selected')?.classList.remove('selected')
-   renderTasks()
-   $('#summary').scrollIntoView({block:'nearest'})
-  })
-  btn.title=entries.map(t=>t.name).join('\n')||date
-  btn.setAttribute('aria-pressed',String(selectedDay===date))
-  if(date===localDay())btn.classList.add('today')
-  if(entries.length){
-   const count=entries.filter(t=>!t.done).length
-   const tag=add(btn,'span',count||'✓')
-   if(count&&date<localDay())tag.style.background='#a1412a'
-  }
- }
-}
-function changeMonth(offset){
- if(offset)month.setMonth(month.getMonth()+offset)
- else{month=new Date();month.setDate(1)}
- $('#filters button').click()
-}
-$('#prev').onclick=()=>changeMonth(-1)
-$('#next').onclick=()=>changeMonth(1)
-$('#current').onclick=()=>changeMonth(0)
-
-const alerts=$('#alerts')
-function reminders(){
- alerts.replaceChildren()
- for(const t of tasks){
-  if(t.done||!t.remind||new Date(t.remind).getTime()>Date.now())continue
-  const key='grove.alert.'+t.id
-  const state=localStorage.getItem(key)
-  if(state==='dismissed'+t.remind)continue
-  const row=add(alerts,'article','')
-  row.className='row'
-  add(row,'b','Reminder · '+t.name+' · Due '+t.date)
-  add(row,'button','Dismiss',()=>{
-   localStorage.setItem(key,'dismissed'+t.remind)
-   reminders()
-  })
-  if(state!==t.remind && localStorage.groveNotify==='yes' && window.Notification?.permission==='granted'){
-   try{
-    new Notification('Grove study reminder',{body:t.name+' · Due '+t.date,tag:key})
-    localStorage.setItem(key,t.remind)
-   }catch{ $('#notify').textContent='Browser alerts unavailable' }
-  }
- }
-}
-const notify=$('#notify')
-function notifyLabel(){
- notify.textContent=localStorage.groveNotify==='yes'?'Turn off browser alerts':'Enable browser alerts'
-}
-notify.onclick=async()=>{
- if(localStorage.groveNotify==='yes')localStorage.groveNotify='no'
- else{
-  if(!window.Notification||await Notification.requestPermission()!=='granted'){
-   notify.textContent='Browser alerts unavailable · In-app only'
-   return
-  }
-  localStorage.groveNotify='yes'
- }
- notifyLabel()
- reminders()
-}
-notifyLabel()
-reminders()
-setInterval(reminders,15000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)reminders()})
-</script></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grove • Study workspace</title>
+    <link rel="stylesheet" href="./web/styles.css" />
+  </head>
+  <body>
+    <header>
+      <strong>❦ Grove</strong>
+      <nav>
+        <button id="home" class="selected">Study</button>
+        <button id="planner">Planner</button>
+        <button id="focus">Focus</button>
+        <button id="progress">Progress</button>
+        <button id="library">My library</button>
+        <button id="openSettings">Settings</button>
+      </nav>
+    </header>
+    <main>
+      <p id="storageWarning" role="status" hidden></p>
+      <div id="alerts" aria-live="polite"></div>
+      <div id="desk">
+        <section>
+          <svg viewBox="0 0 700 420" aria-hidden="true">
+            <defs><path id="pine" d="M0 0l-14 40 7-3-15 33 11-4-18 36H29L11 66l11 4L7 37l7 3Z" /></defs>
+            <circle cx="495" cy="145" r="87" fill="#ffcb76" />
+            <path fill="#aac7ac" d="M0 420L260 194 316 230 440 129 535 212 700 82V420" />
+            <path fill="#faf6df" d="M377 180L440 129 501 183 452 160 443 174 424 156Z" />
+            <path fill="#709e84" d="M0 420Q285 145 484 257L700 162V420" />
+            <path fill="#417e69" d="M0 420Q300 357 700 208V420" />
+            <g fill="#205745">
+              <path d="M0 420Q410 410 700 300V420" />
+              <use href="#pine" transform="translate(636 144) scale(2)" />
+              <use href="#pine" transform="translate(580 225) scale(1.4)" />
+              <use href="#pine" x="525" y="270" />
+              <use href="#pine" x="467" y="304" />
+            </g>
+            <g fill="#113e34">
+              <use href="#pine" transform="translate(693 175) scale(2.6)" />
+              <use href="#pine" transform="translate(603 277) scale(1.6)" />
+              <use href="#pine" x="560" y="330" />
+            </g>
+            <path
+              stroke="#254b40"
+              stroke-width="3"
+              fill="none"
+              d="M330 95q10-2 16 6 6-10 15-10M365 65q8 0 12 6 5-9 13-9M398 93q6 0 10 5 5-7 11-7"
+            />
+          </svg>
+          <form id="studyForm">
+            <small id="provider">AI OFF · BUILT-IN TOPICS AVAILABLE</small>
+            <h1>
+              What will you
+              <br />
+              learn today?
+            </h1>
+            <article>
+              <textarea
+                required
+                maxlength="6000"
+                aria-label="Study topic"
+                placeholder="Ask a question, enter a topic or paste your notes…"
+              ></textarea>
+              <div class="row">
+                <button type="button" data-mode="tutor" class="selected">AI tutor</button>
+                <button type="button" data-mode="cards">Flashcards</button>
+                <button type="button" data-mode="quiz">Quiz</button>
+                <button class="primary">Start →</button>
+              </div>
+            </article>
+          </form>
+        </section>
+        <div id="out" aria-live="polite"></div>
+        <div id="nextStudy" hidden></div>
+        <h2>Explore a topic</h2>
+        <div class="grid" id="topics"></div>
+      </div>
+      <div id="saved" hidden></div>
+      <div id="progressPanel" hidden></div>
+      <div id="focusPanel" hidden>
+        <section>
+          <small>FOCUS TIMER</small>
+          <div class="row">
+            <button data-duration="25">Focus · 25 min</button>
+            <button data-duration="5">Break · 5 min</button>
+          </div>
+          <div id="time">25:00</div>
+          <progress id="elapsed" value="0" max="1500"></progress>
+          <div class="row">
+            <button id="toggle" class="primary">Start</button>
+            <button id="reset">Reset</button>
+          </div>
+          <div role="status" id="notice"></div>
+        </section>
+        <h2>Your focus history</h2>
+        <div class="grid" id="stats"></div>
+        <p>Finish a 25-minute session to add it to your history. Breaks don’t count.</p>
+      </div>
+      <div id="plannerPanel" hidden>
+        <section>
+          <small>STUDY PLANNER</small>
+          <h1>Plan your week</h1>
+          <form id="taskForm" class="row">
+            <label>
+              Task
+              <input id="taskName" required maxlength="160" placeholder="Review chapter 3" />
+            </label>
+            <label>
+              Deadline
+              <input id="due" required type="date" />
+            </label>
+            <label>
+              Reminder (optional)
+              <input type="datetime-local" id="remind" />
+            </label>
+            <button class="primary" id="saveTask">Add task</button>
+            <button type="button" id="cancelTask" hidden>Cancel</button>
+          </form>
+        </section>
+        <div class="row">
+          <button id="notify">Enable browser alerts</button>
+          Keep Grove open for timely reminders.
+        </div>
+        <article id="calendar">
+          <div class="row">
+            <button id="prev" aria-label="Previous month">‹</button>
+            <b id="month"></b>
+            <button id="next" aria-label="Next month">›</button>
+            <button id="current">Today</button>
+          </div>
+          <div id="days"></div>
+          <div class="legend">Numbers show open tasks · Red means overdue · ✓ All done</div>
+        </article>
+        <h2 id="summary"></h2>
+        <div id="filters" class="row">
+          <button class="selected">All</button>
+          <button>Today</button>
+          <button>Overdue</button>
+          <button>Upcoming</button>
+          <button>Completed</button>
+        </div>
+        <div id="tasks"></div>
+      </div>
+      <dialog id="settings" aria-labelledby="settingsTitle">
+        <div id="dataControls">
+          <h2>Study data</h2>
+          <p id="profileStatus">Saved in this browser</p>
+          <div class="row">
+            <button id="exportData" type="button">Export backup</button>
+            <button type="button" id="manageProfiles">Profiles &amp; restore</button>
+          </div>
+        </div>
+        <form id="preferences" autocomplete="off">
+          <small>GROVE SETTINGS</small>
+          <h2 id="settingsTitle">Appearance</h2>
+          <div class="row">
+            <label>
+              Theme
+              <select id="theme">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+          </div>
+          <label class="choice">
+            <input type="checkbox" id="adapt" />
+            Adapt AI lessons to my quiz results
+          </label>
+          <p>
+            Grove sends only the suggested level for the requested topic alongside your prompt. Quiz answers
+            and task history stay local.
+          </p>
+          <h2>AI connection</h2>
+          <label>
+            Provider
+            <select id="source">
+              <option value="off">Off</option>
+              <option value="api">API · Chat Completions</option>
+              <option value="ollama">Ollama · Local</option>
+              <option value="server" hidden>Server configuration</option>
+            </select>
+          </label>
+          <label>
+            Model
+            <input id="model" required maxlength="160" />
+          </label>
+          <label>
+            HTTPS endpoint
+            <input id="endpoint" type="url" required placeholder="https://example.com/v1/chat/completions" />
+          </label>
+          <label>
+            API key
+            <input id="secret" type="password" required autocomplete="off" />
+          </label>
+          <p id="hint"></p>
+          <p>The theme is saved on this device. AI settings last until reload.</p>
+          <div class="row">
+            <button type="button" id="cancelSettings">Cancel</button>
+            <button class="primary">Save settings</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="profiles" aria-labelledby="profilesTitle">
+        <h2 id="profilesTitle">Local profiles</h2>
+        <p>
+          Anyone with access to this local server can open these profiles. Switching reloads Grove and clears
+          the active AI key.
+        </p>
+        <label>
+          Open a profile
+          <select id="profileList"></select>
+        </label>
+        <button type="button" id="switchProfile">Open</button>
+        <form id="newProfile">
+          <h2>Create a profile</h2>
+          <label>
+            Name
+            <input id="profileName" required maxlength="60" autocomplete="off" />
+          </label>
+          <label>
+            Start with
+            <select id="profileSource">
+              <option value="empty">An empty workspace</option>
+              <option value="copy">A copy of current study data</option>
+              <option value="backup">A Grove backup file</option>
+            </select>
+          </label>
+          <label id="backupLabel" hidden>
+            Backup file
+            <input type="file" accept=".json,application/json" id="backupFile" />
+          </label>
+          <p>Backups include your library, tasks, quiz results, timer and theme. Keep them private.</p>
+          <p id="profileError" role="alert"></p>
+          <div class="row">
+            <button type="button" id="closeProfiles">Cancel</button>
+            <button class="primary">Create and open</button>
+          </div>
+        </form>
+      </dialog>
+      <footer>
+        Grove stores study history on this device. AI can make mistakes. Check important answers.
+      </footer>
+    </main>
+    <script src="./web/quiz.js"></script>
+    <script src="./web/lessons.js"></script>
+    <script src="./web/learning.js"></script>
+    <script src="./web/records.js"></script>
+    <script src="./web/store.js"></script>
+    <script src="./web/profiles.js"></script>
+    <script src="./web/settings.js"></script>
+    <script src="./web/focus.js"></script>
+    <script src="./web/planner.js"></script>
+    <script src="./web/progress.js"></script>
+    <script src="./web/study.js"></script>
+    <script src="./web/app.js"></script>
+  </body>
+</html>
