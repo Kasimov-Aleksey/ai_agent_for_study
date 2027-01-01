@@ -1,0 +1,12 @@
+{
+  "name": "grove-study",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "test:ui": "node tests/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

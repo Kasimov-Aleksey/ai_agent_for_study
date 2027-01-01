@@ -1,2 +1,5 @@
 .env
 .env.*
+
+.grove/
+node_modules/
