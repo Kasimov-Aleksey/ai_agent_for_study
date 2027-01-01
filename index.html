@@ -31,8 +31,15 @@
 #alerts b{min-width:0}
 #taskForm label{min-width:0}
 @media(max-width:600px){#calendar{padding:9px}#taskForm input{min-width:0;max-width:100%}}
+
+dialog{width:min(460px,94%);border:0;border-radius:22px;padding:26px;color:inherit;background:#fafaf6}
+dialog::backdrop{background:#102e2866}
+#preferences{width:100%;font-size:14px}
+#preferences h2{margin:12px 0 20px}
+#preferences label{display:block;font-weight:600;margin:12px 0}
+#preferences input,#preferences select{display:block;width:100%;padding:12px;border:1px solid #becfbe;border-radius:10px;font:inherit;color:inherit;background:white;margin-top:5px}
 </style>
-<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button></nav></header>
+<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button><button id="openSettings">Settings</button></nav></header>
 <main><div id="alerts" aria-live="polite"></div><div id="desk">
 <section>
 <svg viewBox="0 0 700 420" aria-hidden="true">
@@ -95,6 +102,24 @@
 </div>
 <div id="tasks"></div>
 </div>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<form id="preferences" autocomplete="off">
+<small>GROVE SETTINGS</small>
+<h2 id="settingsTitle">AI connection</h2>
+<label>Provider<select id="source">
+<option value="off">Off</option>
+<option value="api">API · Chat Completions</option>
+<option value="ollama">Ollama · Local</option>
+<option value="server" hidden>Server configuration</option>
+</select></label>
+<label>Model<input id="model" required maxlength="160"></label>
+<label>HTTPS endpoint<input id="endpoint" type="url" required placeholder="https://example.com/v1/chat/completions"></label>
+<label>API key<input id="secret" type="password" required autocomplete="off"></label>
+<p id="hint"></p>
+<p>Changes apply to this tab until reload. Saving makes no AI requests.</p>
+<div class="row"><button type="button" id="cancelSettings">Cancel</button><button class="primary">Save settings</button></div>
+</form>
+</dialog>
 <footer>Grove stores study history on this device. AI can make mistakes. Check important answers.</footer></main>
 <script>
 const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
@@ -179,10 +204,67 @@ function show({title,data,mode}){
  }
  out.scrollIntoView({behavior:'smooth'})
 }
+let connection=null, serverChoice='off'
+const settings=$('#settings'), source=$('#source'), model=$('#model'), endpoint=$('#endpoint'), secret=$('#secret')
+function displayChoice(){
+ const choice=connection?.type||serverChoice
+ $('#provider').textContent={api:'AI · EXTERNAL API',ollama:'AI · LOCAL OLLAMA',off:'AI OFF · BUILT-IN TOPICS AVAILABLE'}[choice]
+}
 fetch('/provider').then(r=>r.text()).then(value=>{
- if(value==='api')$('#provider').textContent='AI · EXTERNAL API'
- if(value==='ollama')$('#provider').textContent='AI · LOCAL OLLAMA'
+ if(['api','ollama'].includes(value)){
+  serverChoice=value
+  source.lastElementChild.hidden=false
+  source.lastElementChild.textContent='Server configuration · '+value
+  displayChoice()
+ }
 }).catch(()=>{})
+function fields(){
+ const api=source.value==='api', local=source.value==='ollama'
+ for(const field of [model,endpoint,secret]){
+  field.disabled=field.parentElement.hidden=!(api||field===model&&local)
+  field.setCustomValidity('')
+ }
+ model.placeholder=local?'e.g. qwen2.5:3b':'Enter the provider’s model ID'
+ $('#hint').textContent=api?'Use a trusted endpoint. It receives your API key and study prompts when you start a session.':local?'Use an installed model on localhost:11434.':source.value==='off'?'Built-in study topics remain available.':'Use the provider configured on the server.'
+}
+$('#openSettings').onclick=()=>{
+ source.value=connection?.type||(serverChoice==='off'?'off':'server')
+ model.value=connection?.model||''
+ endpoint.value=connection?.url||''
+ secret.value=connection?.key||''
+ fields()
+ settings.showModal()
+}
+source.onchange=()=>{
+ model.value=secret.value=endpoint.value=''
+ fields()
+}
+endpoint.oninput=()=>{secret.value='';endpoint.setCustomValidity('')}
+for(const field of [model,secret])field.oninput=()=>field.setCustomValidity('')
+$('#cancelSettings').onclick=()=>settings.close()
+settings.onclose=()=>{secret.value=''}
+$('#preferences').onsubmit=e=>{
+ e.preventDefault()
+ const type=source.value
+ for(const field of [model,secret]){
+  if(!field.disabled&&!field.value.trim()){
+   field.setCustomValidity('Enter a value.')
+   return field.reportValidity()
+  }
+ }
+ if(type==='api'){
+  const url=new URL(endpoint.value)
+  if(url.protocol!=='https:'||url.username||url.password){
+   endpoint.setCustomValidity('Use HTTPS without embedded credentials.')
+   return endpoint.reportValidity()
+  }
+ }
+ connection=type==='server'?null:{type}
+ if(type==='api'||type==='ollama')connection.model=model.value.trim()
+ if(type==='api')Object.assign(connection,{url:endpoint.value,key:secret.value.trim()})
+ displayChoice()
+ settings.close()
+}
 $('form').onsubmit=async e=>{
  e.preventDefault()
  const topic=input.value.trim(), key=mode, start=$('.primary')
@@ -190,9 +272,9 @@ $('form').onsubmit=async e=>{
  start.disabled=true
  out.textContent='Preparing your study session…'
  try{
- const res=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,mode:key})})
+ const res=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,mode:key,connection})})
  if(res.status===503){
-  out.textContent='AI is off. Choose a built-in topic below or see README for optional API and Ollama setup.'
+  out.textContent='AI is off. Choose a built-in topic below or choose a provider in Settings.'
   return
  }
  const data=await res.json(), items=data[key]

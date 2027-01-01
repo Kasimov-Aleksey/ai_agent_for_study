@@ -4,6 +4,12 @@ An English-language study planner with optional AI tutoring, flashcards and quiz
 
 ## Optional AI setup
 
+Open Settings in the navigation. Choose Ollama and enter an installed model name, or choose API and enter a model ID, the full HTTPS Chat Completions endpoint and an API key. Enter the key last. Changing the endpoint clears it. Save settings, then start a study session. Choose Off to clear the active credentials.
+
+The override and key live in page memory only. Reloading restores the server default (Off unless configured below). The local Node server forwards the key to your selected endpoint with study requests. Only use trusted endpoints.
+
+### Optional server defaults
+
 Restart the server with one of these configurations only when you want to enable AI. The server contacts the provider only on a study request.
 
 - For local Ollama, start Ollama with an installed model and run `AI_PROVIDER=ollama MODEL=qwen2.5:3b node server.mjs`. Replace the model name as needed.

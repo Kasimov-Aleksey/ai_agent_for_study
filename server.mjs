@@ -18,16 +18,23 @@ createServer(async (req,res)=>{
       return res.writeHead(200,{'Cache-Control':'no-store'}).end(choice)
     if(req.url!='/study'||req.method!='POST'||req.headers['content-type']!='application/json')
       return res.writeHead(404).end()
-    if(choice==='off')return res.writeHead(503).end()
+    const host=req.headers.host
+    if(!['127.0.0.1:3752','localhost:3752'].includes(host)||
+       req.headers.origin && req.headers.origin!=='http://'+host)return res.writeHead(403).end()
     let body=''
     for await(const chunk of req){
       body+=chunk
       if(body.length>32000)return res.writeHead(413).end()
     }
-    const {mode,topic}=JSON.parse(body)
+    const {mode,topic,connection}=JSON.parse(body)
+    const env=connection==null?process.env:{
+      AI_PROVIDER:connection.type,MODEL:connection.model,
+      API_KEY:connection.key,API_URL:connection.url
+    }
+    if(provider(env)==='off')return res.writeHead(503).end()
     if(!Object.hasOwn(formats,mode)||typeof topic!='string'||!topic.trim())
       return res.writeHead(400).end()
-    const result=await generate('You are an English-speaking study tutor. '+formats[mode],topic,mode!=='tutor')
+    const result=await generate('You are an English-speaking study tutor. '+formats[mode],topic,mode!=='tutor',env)
     res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result))
   }catch{res.writeHead(502).end()}
 }).listen(3752,'127.0.0.1',()=>console.log('http://127.0.0.1:3752'))
