@@ -1,21 +1,28 @@
 # Grove
 
-An English-language study assistant powered by a local Ollama model. Ask for explanations, generate flashcards from notes or take a scored multiple-choice quiz. Three built-in topics work without a model.
+An English-language study planner with optional AI tutoring, flashcards and quizzes. Run `node server.mjs` with Node.js 20+ and open [Grove](http://127.0.0.1:3752). AI is off by default. The calendar, planner, focus timer and three built-in topics work without a model.
 
-## Run locally
+## Optional AI setup
 
-Install Node.js 20+ and Ollama. Start Ollama if it isn't already running, then run
+Restart the server with one of these configurations only when you want to enable AI. The server contacts the provider only on a study request.
 
-```sh
-ollama pull qwen2.5:3b
-node server.mjs
+- For local Ollama, start Ollama with an installed model and run `AI_PROVIDER=ollama MODEL=qwen2.5:3b node server.mjs`. Replace the model name as needed.
+- For an external API, use an HTTPS Chat Completions endpoint supporting JSON object responses. Set these values in a private local `.env` file and run `node --env-file=.env server.mjs` with Node 20.6 or newer. Replace the placeholders with your provider's values.
+
+```dotenv
+AI_PROVIDER=api
+API_URL=https://example.invalid/v1/chat/completions
+API_KEY=replace-me
+MODEL=replace-me
 ```
 
-Open [Grove](http://127.0.0.1:3752). No npm dependencies or API keys are required. To use another installed model, run `MODEL=model-name node server.mjs`.
+Keep keys out of Git. The configured API receives submitted study prompts and notes and may charge for usage. Planner tasks are not sent. Use `AI_PROVIDER=off node server.mjs` to disable generation. Run `node --test ai.test.mjs` for offline tests with simulated responses.
 
-The server listens on loopback and sends prompts to Ollama on port 11434. The browser stores up to 40 generated sessions in local storage, including the first 90 characters of each prompt. Remove sessions in My library. Verify AI answers and grading before relying on them.
+The browser stores up to 40 generated study sessions locally. Remove them in My library.
 
-This is a local application. GitHub Pages alone cannot run its Node backend.
+## Calendar and reminders
+
+In Planner, select a day to see its tasks and prefill the deadline for a new task. Use All to clear the date filter. Set an optional local reminder date and time per task. Keep the tab open for in-app alerts. Browser notifications require an explicit opt-in and permission. Sleeping or closed tabs can delay reminders until Grove resumes. Completed tasks are excluded.
 
 ## Focus timer
 
@@ -23,4 +30,4 @@ Open Focus to start a 25-minute study block or a 5-minute break. Pause before sw
 
 ## Study planner
 
-Open Planner to add a task and its due date, edit it, check it off, reopen it or delete it. Open tasks appear first, earliest deadline first. A task becomes overdue the day after its deadline in your local time zone. Filter by Today, Overdue, Upcoming or Completed. Tasks stay in this browser on this device. There are no background reminders.
+Open Planner to add a task and its due date, edit it, check it off, reopen it or delete it. Open tasks appear first, earliest deadline first. A task becomes overdue the day after its deadline in your local time zone. Filter by Today, Overdue, Upcoming or Completed. Tasks stay in this browser on this device.

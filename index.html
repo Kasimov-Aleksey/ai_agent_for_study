@@ -18,9 +18,22 @@
 #filters,nav{flex-wrap:wrap;justify-content:center}
 #filters{justify-content:flex-start}
 @media(max-width:600px){header{flex-direction:column}#tasks label,#taskForm label{flex-basis:100%}}
+
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:15px 0}
+#days b{font-size:13px}
+#days button{position:relative;padding:4px;min-height:54px;background:#f4f6ef;gap:3px;flex-direction:column}
+#days button.today{outline:2px solid #347a62}
+#days button:hover,#days button[aria-pressed=true]{background:#c7e4ce}
+#days span{background:#28674e;color:white;font-size:12px;border-radius:20px;min-width:20px}
+#days>span{background:none}
+#calendar .row{justify-content:center;flex-wrap:wrap}
+#alerts article{background:#fff0ca;margin-bottom:12px;overflow-wrap:anywhere;justify-content:space-between}
+#alerts b{min-width:0}
+#taskForm label{min-width:0}
+@media(max-width:600px){#calendar{padding:9px}#taskForm input{min-width:0;max-width:100%}}
 </style>
 <header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button></nav></header>
-<main><div id="desk">
+<main><div id="alerts" aria-live="polite"></div><div id="desk">
 <section>
 <svg viewBox="0 0 700 420" aria-hidden="true">
 <defs><path id="pine" d="M0 0l-14 40 7-3-15 33 11-4-18 36H29L11 66l11 4L7 37l7 3Z"/></defs>
@@ -34,7 +47,7 @@
 <g fill="#113e34"><use href="#pine" transform="translate(693 175) scale(2.6)"/><use href="#pine" transform="translate(603 277) scale(1.6)"/><use href="#pine" x="560" y="330"/></g>
 <path stroke="#254b40" stroke-width="3" fill="none" d="M330 95q10-2 16 6 6-10 15-10M365 65q8 0 12 6 5-9 13-9M398 93q6 0 10 5 5-7 11-7"/>
 </svg>
-<form><small>YOUR AI STUDY SPACE</small><h1>What will you<br>learn today?</h1>
+<form><small id="provider">AI OFF · BUILT-IN TOPICS AVAILABLE</small><h1>What will you<br>learn today?</h1>
 <article><textarea required maxlength="6000" aria-label="Study topic" placeholder="Ask a question, enter a topic or paste your notes…"></textarea>
 <div class="row"><button type="button" data-mode="tutor" class="selected">AI tutor</button><button type="button" data-mode="cards">Flashcards</button><button type="button" data-mode="quiz">Quiz</button><button class="primary">Start →</button></div></article></form></section>
 <div id="out" aria-live="polite"></div>
@@ -65,17 +78,24 @@
 <form id="taskForm" class="row">
 <label>Task<input id="taskName" required maxlength="160" placeholder="Review chapter 3"></label>
 <label>Deadline<input id="due" required type="date"></label>
+<label>Reminder (optional)<input type="datetime-local" id="remind"></label>
 <button class="primary" id="saveTask">Add task</button>
 <button type="button" id="cancelTask" hidden>Cancel</button>
 </form>
 </section>
+<div class="row" style="flex-wrap:wrap"><button id="notify">Enable browser alerts</button>Keep Grove open for timely reminders.</div>
+<article id="calendar">
+<div class="row"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button><button id="current">Today</button></div>
+<div id="days"></div>
+<div style="font-size:13px">Numbers show open tasks · Red means overdue · ✓ All done</div>
+</article>
 <h2 id="summary"></h2>
 <div id="filters" class="row">
 <button class="selected">All</button><button>Today</button><button>Overdue</button><button>Upcoming</button><button>Completed</button>
 </div>
 <div id="tasks"></div>
 </div>
-<footer>Grove runs locally with Ollama. AI can make mistakes. Check important answers.</footer></main>
+<footer>Grove stores study history on this device. AI can make mistakes. Check important answers.</footer></main>
 <script>
 const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
 const lessons=[
@@ -159,6 +179,10 @@ function show({title,data,mode}){
  }
  out.scrollIntoView({behavior:'smooth'})
 }
+fetch('/provider').then(r=>r.text()).then(value=>{
+ if(value==='api')$('#provider').textContent='AI · EXTERNAL API'
+ if(value==='ollama')$('#provider').textContent='AI · LOCAL OLLAMA'
+}).catch(()=>{})
 $('form').onsubmit=async e=>{
  e.preventDefault()
  const topic=input.value.trim(), key=mode, start=$('.primary')
@@ -167,13 +191,17 @@ $('form').onsubmit=async e=>{
  out.textContent='Preparing your study session…'
  try{
  const res=await fetch('/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,mode:key})})
+ if(res.status===503){
+  out.textContent='AI is off. Choose a built-in topic below or see README for optional API and Ollama setup.'
+  return
+ }
  const data=await res.json(), items=data[key]
  if(key==='tutor'? !items||typeof items!=='string': !Array.isArray(items)||!items.length||items.some(x=>key==='cards'?!x.front||!x.back:!x.question||!Array.isArray(x.options)||!x.options[x.answer]))throw Error()
  const item={title:topic.slice(0,90),mode:key,data}
  show(item)
  historyItems=[item,...historyItems].slice(0,40)
  try{localStorage.grove=JSON.stringify(historyItems)}catch{add(out,'p','Browser storage full. Session was not saved.')}
- }catch{out.textContent='Could not generate a lesson. Check Ollama and the installed model, then retry. You can also explore a built-in topic below.'}
+ }catch{out.textContent='Could not generate a lesson. Check your AI provider settings, then retry. You can also explore a built-in topic below.'}
  finally{start.disabled=false}
 }
 $('#focus').onclick=()=>page(false,true)
@@ -274,12 +302,15 @@ function saveTasks(next){
  return true
 }
 function renderTasks(){
+ drawCalendar()
+ reminders()
  const today=localDay()
  const status=t=>t.done?'Completed':t.date<today?'Overdue':t.date===today?'Today':'Upcoming'
  const list=$('#tasks')
  list.replaceChildren()
  $('#summary').textContent=tasks.filter(t=>!t.done).length+' open · '+tasks.filter(t=>status(t)==='Overdue').length+' overdue'
- const visible=tasks.filter(t=>filter==='All'||status(t)===filter)
+ if(selectedDay)$('#summary').textContent='Tasks · '+selectedDay
+ const visible=tasks.filter(t=>selectedDay?t.date===selectedDay:filter==='All'||status(t)===filter)
  visible.sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date))
  if(!visible.length)add(list,'p',tasks.length?'No tasks in this view.':'Add your first task above.')
  for(const t of visible){
@@ -294,12 +325,13 @@ function renderTasks(){
   }
   add(label,t.done?'s':'b',t.name)
   const date=new Date(t.date+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
-  const stamp=add(label,'div',status(t)+' · '+date)
+  const stamp=add(label,'div',status(t)+' · '+date+(t.remind?' · Reminder '+t.remind.replace('T',' '):''))
   if(status(t)==='Overdue')stamp.style.color='#ad412a'
   add(row,'button','Edit',()=>{
    editing=t.id
    taskName.value=t.name
    due.value=t.date
+   $('#remind').value=t.remind||''
    $('#saveTask').textContent='Save changes'
    $('#cancelTask').hidden=false
    taskName.focus()
@@ -313,7 +345,7 @@ $('#taskForm').onsubmit=e=>{
  e.preventDefault()
  const name=taskName.value.trim()
  if(!name)return taskName.focus()
- const data={name,date:due.value}
+ const data={name,date:due.value,remind:$('#remind').value}
  const next=editing?tasks.map(t=>t.id===editing?{...t,...data}:t):[...tasks,{...data,id:crypto.randomUUID(),done:false}]
  if(saveTasks(next)){
   clearTask()
@@ -323,7 +355,8 @@ $('#taskForm').onsubmit=e=>{
 $('#cancelTask').onclick=clearTask
 for(const button of document.querySelectorAll('#filters button')){
  button.onclick=()=>{
-  $('#filters .selected').classList.remove('selected')
+  selectedDay=''
+  $('#filters .selected')?.classList.remove('selected')
   button.classList.add('selected')
   filter=button.textContent
   renderTasks()
@@ -347,4 +380,85 @@ window.addEventListener('storage',e=>{
   renderTasks()
  }
 })
+let month=new Date(), selectedDay=''
+month.setDate(1)
+function drawCalendar(){
+ const year=month.getFullYear(), m=month.getMonth()
+ $('#month').textContent=month.toLocaleDateString('en-US',{month:'long',year:'numeric'})
+ const grid=$('#days')
+ grid.replaceChildren()
+ for(const day of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])add(grid,'b',day)
+ for(let i=0;i<(month.getDay()+6)%7;i++)add(grid,'span','')
+ for(let n=1;n<=new Date(year,m+1,0).getDate();n++){
+  const date=[year,String(m+1).padStart(2,'0'),String(n).padStart(2,'0')].join('-')
+  const entries=tasks.filter(t=>t.date===date)
+  const btn=add(grid,'button',n,()=>{
+   selectedDay=date
+   if(!editing)due.value=date
+   $('#filters .selected')?.classList.remove('selected')
+   renderTasks()
+   $('#summary').scrollIntoView({block:'nearest'})
+  })
+  btn.title=entries.map(t=>t.name).join('\n')||date
+  btn.setAttribute('aria-pressed',String(selectedDay===date))
+  if(date===localDay())btn.classList.add('today')
+  if(entries.length){
+   const count=entries.filter(t=>!t.done).length
+   const tag=add(btn,'span',count||'✓')
+   if(count&&date<localDay())tag.style.background='#a1412a'
+  }
+ }
+}
+function changeMonth(offset){
+ if(offset)month.setMonth(month.getMonth()+offset)
+ else{month=new Date();month.setDate(1)}
+ $('#filters button').click()
+}
+$('#prev').onclick=()=>changeMonth(-1)
+$('#next').onclick=()=>changeMonth(1)
+$('#current').onclick=()=>changeMonth(0)
+
+const alerts=$('#alerts')
+function reminders(){
+ alerts.replaceChildren()
+ for(const t of tasks){
+  if(t.done||!t.remind||new Date(t.remind).getTime()>Date.now())continue
+  const key='grove.alert.'+t.id
+  const state=localStorage.getItem(key)
+  if(state==='dismissed'+t.remind)continue
+  const row=add(alerts,'article','')
+  row.className='row'
+  add(row,'b','Reminder · '+t.name+' · Due '+t.date)
+  add(row,'button','Dismiss',()=>{
+   localStorage.setItem(key,'dismissed'+t.remind)
+   reminders()
+  })
+  if(state!==t.remind && localStorage.groveNotify==='yes' && window.Notification?.permission==='granted'){
+   try{
+    new Notification('Grove study reminder',{body:t.name+' · Due '+t.date,tag:key})
+    localStorage.setItem(key,t.remind)
+   }catch{ $('#notify').textContent='Browser alerts unavailable' }
+  }
+ }
+}
+const notify=$('#notify')
+function notifyLabel(){
+ notify.textContent=localStorage.groveNotify==='yes'?'Turn off browser alerts':'Enable browser alerts'
+}
+notify.onclick=async()=>{
+ if(localStorage.groveNotify==='yes')localStorage.groveNotify='no'
+ else{
+  if(!window.Notification||await Notification.requestPermission()!=='granted'){
+   notify.textContent='Browser alerts unavailable · In-app only'
+   return
+  }
+  localStorage.groveNotify='yes'
+ }
+ notifyLabel()
+ reminders()
+}
+notifyLabel()
+reminders()
+setInterval(reminders,15000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reminders()})
 </script></html>

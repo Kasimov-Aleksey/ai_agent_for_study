@@ -1,3 +1,4 @@
+import {generate,provider} from './ai.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
@@ -12,8 +13,12 @@ createServer(async (req,res)=>{
       res.setHeader('Content-Type','text/html; charset=utf-8')
       return res.end(await readFile(new URL('./index.html',import.meta.url)))
     }
+    const choice=provider(process.env)
+    if(req.url==='/provider' && req.method==='GET')
+      return res.writeHead(200,{'Cache-Control':'no-store'}).end(choice)
     if(req.url!='/study'||req.method!='POST'||req.headers['content-type']!='application/json')
       return res.writeHead(404).end()
+    if(choice==='off')return res.writeHead(503).end()
     let body=''
     for await(const chunk of req){
       body+=chunk
@@ -22,15 +27,7 @@ createServer(async (req,res)=>{
     const {mode,topic}=JSON.parse(body)
     if(!Object.hasOwn(formats,mode)||typeof topic!='string'||!topic.trim())
       return res.writeHead(400).end()
-    const result=await fetch('http://127.0.0.1:11434/api/generate',{
-      method:'POST',signal:AbortSignal.timeout(120000),
-      body:JSON.stringify({model:process.env.MODEL||'qwen2.5:3b',stream:false,
-        system:'You are an English-speaking study tutor. '+formats[mode],
-        prompt:topic,format:mode==='tutor'?undefined:'json'})
-    })
-    if(!result.ok)throw Error()
-    const {response}=await result.json()
-    res.setHeader('Content-Type','application/json')
-    res.end(JSON.stringify(mode==='tutor'?{tutor:response}:JSON.parse(response)))
+    const result=await generate('You are an English-speaking study tutor. '+formats[mode],topic,mode!=='tutor')
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result))
   }catch{res.writeHead(502).end()}
 }).listen(3752,'127.0.0.1',()=>console.log('http://127.0.0.1:3752'))
