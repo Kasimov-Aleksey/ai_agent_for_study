@@ -38,6 +38,31 @@ dialog::backdrop{background:#102e2866}
 #preferences h2{margin:12px 0 20px}
 #preferences label{display:block;font-weight:600;margin:12px 0}
 #preferences input,#preferences select{display:block;width:100%;padding:12px;border:1px solid #becfbe;border-radius:10px;font:inherit;color:inherit;background:white;margin-top:5px}
+#preferences .row label{flex:1;min-width:120px}
+#preferences h2{font-size:25px;margin-bottom:4px}
+#preferences .row,form .row{flex-wrap:wrap}
+#preferences p{font-size:13px}
+#settings{overflow:auto;max-height:92dvh}
+#taskForm label:first-child{min-width:min(100%,210px)}
+@media(max-width:980px){header{flex-direction:column}nav{gap:4px}}
+@media(max-width:600px){#taskForm label:first-child{flex-basis:100%}}
+:root[data-theme=dark]{color-scheme:dark;--panel:#1b302c;--line:#39534a;--sub:#b6cdc3}
+[data-theme=dark] body,[data-theme=dark] dialog{background:#10201e;color:#edf6ec}
+[data-theme=dark] :is(header,article,.tile,details,#out button){border-color:var(--line)}
+[data-theme=dark] :is(article,.tile,details){background:var(--panel)}
+[data-theme=dark] section{background:#203f36}
+[data-theme=dark] svg{filter:brightness(.65) saturate(.8)}
+[data-theme=dark] :is(.tile span,footer,#tasks label div){color:var(--sub)}
+[data-theme=dark] i{color:#193e35}
+[data-theme=dark] :is(textarea,#preferences input,#preferences select,#taskForm input){background:#152724;color:inherit;border-color:var(--line)}
+[data-theme=dark] textarea::placeholder,[data-theme=dark] input::placeholder{color:#a7beb4}
+[data-theme=dark] #days button{background:#243c35}
+[data-theme=dark] :is(button:hover,.selected,#days button:hover,#days button[aria-pressed=true]){background:#365b50}
+[data-theme=dark] #days button.today{outline-color:#99dab6}
+[data-theme=dark] .primary{background:#96dbb7;color:#10201e}
+[data-theme=dark] #alerts article{background:#584522}
+[data-theme=dark] #tasks label div.late{color:#ffa899}
+#tasks label div.late{color:#ad412a}
 </style>
 <header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button><button id="openSettings">Settings</button></nav></header>
 <main><div id="alerts" aria-live="polite"></div><div id="desk">
@@ -105,7 +130,11 @@ dialog::backdrop{background:#102e2866}
 <dialog id="settings" aria-labelledby="settingsTitle">
 <form id="preferences" autocomplete="off">
 <small>GROVE SETTINGS</small>
-<h2 id="settingsTitle">AI connection</h2>
+<h2 id="settingsTitle">Appearance</h2>
+<div class="row">
+<label>Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</div>
+<h2>AI connection</h2>
 <label>Provider<select id="source">
 <option value="off">Off</option>
 <option value="api">API · Chat Completions</option>
@@ -116,13 +145,14 @@ dialog::backdrop{background:#102e2866}
 <label>HTTPS endpoint<input id="endpoint" type="url" required placeholder="https://example.com/v1/chat/completions"></label>
 <label>API key<input id="secret" type="password" required autocomplete="off"></label>
 <p id="hint"></p>
-<p>Changes apply to this tab until reload. Saving makes no AI requests.</p>
+<p>The theme is saved on this device. AI settings last until reload.</p>
 <div class="row"><button type="button" id="cancelSettings">Cancel</button><button class="primary">Save settings</button></div>
 </form>
 </dialog>
 <footer>Grove stores study history on this device. AI can make mistakes. Check important answers.</footer></main>
 <script>
 const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
+document.documentElement.dataset.theme=localStorage.groveTheme==='dark'?'dark':'light'
 const lessons=[
 ['☀','Photosynthesis','Biology','Plants use light energy to turn water and carbon dioxide into sugars, releasing oxygen. Chlorophyll absorbs the light.','Which gas do plants release during photosynthesis?','Oxygen','Nitrogen','Hydrogen'],
 ['π','The Pythagorean theorem','Mathematics','In a right triangle, a² + b² = c², where c is the longest side. For legs of length 3 and 4, c² = 9 + 16 = 25.','How long is the hypotenuse in this example?','5','7','25'],
@@ -233,7 +263,9 @@ $('#openSettings').onclick=()=>{
  endpoint.value=connection?.url||''
  secret.value=connection?.key||''
  fields()
+ $('#theme').value=document.documentElement.dataset.theme
  settings.showModal()
+ settings.scrollTop=0
 }
 source.onchange=()=>{
  model.value=secret.value=endpoint.value=''
@@ -262,6 +294,8 @@ $('#preferences').onsubmit=e=>{
  connection=type==='server'?null:{type}
  if(type==='api'||type==='ollama')connection.model=model.value.trim()
  if(type==='api')Object.assign(connection,{url:endpoint.value,key:secret.value.trim()})
+ document.documentElement.dataset.theme=$('#theme').value
+ localStorage.groveTheme=$('#theme').value
  displayChoice()
  settings.close()
 }
@@ -408,7 +442,7 @@ function renderTasks(){
   add(label,t.done?'s':'b',t.name)
   const date=new Date(t.date+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
   const stamp=add(label,'div',status(t)+' · '+date+(t.remind?' · Reminder '+t.remind.replace('T',' '):''))
-  if(status(t)==='Overdue')stamp.style.color='#ad412a'
+  if(status(t)==='Overdue')stamp.className='late'
   add(row,'button','Edit',()=>{
    editing=t.id
    taskName.value=t.name

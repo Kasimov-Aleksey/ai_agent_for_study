@@ -37,3 +37,7 @@ Open Focus to start a 25-minute study block or a 5-minute break. Pause before sw
 ## Study planner
 
 Open Planner to add a task and its due date, edit it, check it off, reopen it or delete it. Open tasks appear first, earliest deadline first. A task becomes overdue the day after its deadline in your local time zone. Filter by Today, Overdue, Upcoming or Completed. Tasks stay in this browser on this device.
+
+## Appearance
+
+Choose Light or Dark in Settings and save. The theme persists in this browser.
