@@ -20,3 +20,7 @@ This is a local application. GitHub Pages alone cannot run its Node backend.
 ## Focus timer
 
 Open Focus to start a 25-minute study block or a 5-minute break. Pause before switching modes. The countdown stays visible in the navigation while you study. The browser saves the deadline and completed focus sessions locally, so reloading preserves progress. History uses local calendar days.
+
+## Study planner
+
+Open Planner to add a task and its due date, edit it, check it off, reopen it or delete it. Open tasks appear first, earliest deadline first. A task becomes overdue the day after its deadline in your local time zone. Filter by Today, Overdue, Upcoming or Completed. Tasks stay in this browser on this device. There are no background reminders.

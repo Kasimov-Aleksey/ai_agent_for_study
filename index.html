@@ -5,8 +5,21 @@
 *{box-sizing:border-box}body{margin:0;background:#fafaf6;color:#193e35;font:16px/1.5 system-ui}header,nav,.row,button{display:flex;align-items:center;gap:12px}header{justify-content:space-between;padding:18px 6%;border-bottom:1px solid #dedfd6}strong{font: bold 30px Georgia;letter-spacing:-1px}button,textarea{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:0;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:550;justify-content:center}button:hover,.selected{background:#e2ecdf}main{width:min(1080px,92%);margin:38px auto}section{position:relative;overflow:hidden;padding:44px 5%;border-radius:26px;background:#e4eedf}svg{position:absolute;bottom:0;right:0;width:61%;pointer-events:none}h1,h2{font:normal clamp(35px,4vw,55px)/1.07 Georgia;letter-spacing:-1.6px;margin:12px 0 24px}h2{font-size:30px;letter-spacing:-.7px;margin:36px 0 18px}form{position:relative;width:min(610px,100%)}small{font-size:12px;letter-spacing:2px;font-weight:bold}article,details,.tile{background:white;border:1px solid #dedfd6;border-radius:18px;padding:20px}article{box-shadow:0 6px 20px #2548320d}textarea{width:100%;border:0;resize:vertical;min-height:70px;outline-color:#60937d}.primary{background:#195442;color:white;margin-left:auto}.primary:hover{background:#29705a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tile{display:block;text-align:left;font-size:18px}.tile span{display:block;font-size:14px;color:#62726b;font-weight:400;margin-top:8px}i{display:grid;place-items:center;background:#ffebbe;width:44px;height:44px;border-radius:14px;font:26px Georgia;margin-bottom:18px}.tile:nth-child(2) i{background:#e6dffb}.tile:last-child i{background:#d7efe5}details{margin:12px 0}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap;overflow-wrap:anywhere}#out button{border:1px solid #ccdacf;margin:8px 0;text-align:left}#out{overflow-wrap:anywhere}#out article{margin-top:20px}button:disabled{opacity:.7}footer{margin:36px 0;color:#63756f;font-size:13px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:24px 4% 85px}svg{width:100%}article{padding:12px}.row{flex-wrap:wrap;gap:4px}button{padding:9px;font-size:14px}main{margin:18px auto}header{padding:12px 4%}}
 @media(max-width:480px){header{flex-direction:column;gap:4px}nav{gap:4px}}
+
+[hidden]{display:none!important}
+#taskForm{width:100%;flex-wrap:wrap;align-items:end}
+#taskForm label:first-child,#tasks label{flex:1;min-width:170px}
+#taskForm input{display:block;width:100%;padding:12px;border:1px solid #becfbe;border-radius:10px;font:inherit;color:inherit;margin-top:5px}
+#taskForm button{margin:0;min-height:49px}
+#tasks article{margin-top:12px;flex-wrap:wrap}
+#tasks label{overflow-wrap:anywhere;cursor:pointer}
+#tasks label div{font-size:14px;margin-left:32px;color:#577368}
+#tasks input{width:18px;height:18px;accent-color:#195442;vertical-align:middle;margin:0 14px 0 0}
+#filters,nav{flex-wrap:wrap;justify-content:center}
+#filters{justify-content:flex-start}
+@media(max-width:600px){header{flex-direction:column}#tasks label,#taskForm label{flex-basis:100%}}
 </style>
-<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="focus">Focus</button><button id="library">My library</button></nav></header>
+<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="planner">Planner</button><button id="focus">Focus</button><button id="library">My library</button></nav></header>
 <main><div id="desk">
 <section>
 <svg viewBox="0 0 700 420" aria-hidden="true">
@@ -45,6 +58,23 @@
 <div class="grid" id="stats"></div>
 <p>Finish a 25-minute session to add it to your history. Breaks don’t count.</p>
 </div>
+<div id="plannerPanel" hidden>
+<section>
+<small>STUDY PLANNER</small>
+<h1>Plan your week</h1>
+<form id="taskForm" class="row">
+<label>Task<input id="taskName" required maxlength="160" placeholder="Review chapter 3"></label>
+<label>Deadline<input id="due" required type="date"></label>
+<button class="primary" id="saveTask">Add task</button>
+<button type="button" id="cancelTask" hidden>Cancel</button>
+</form>
+</section>
+<h2 id="summary"></h2>
+<div id="filters" class="row">
+<button class="selected">All</button><button>Today</button><button>Overdue</button><button>Upcoming</button><button>Completed</button>
+</div>
+<div id="tasks"></div>
+</div>
 <footer>Grove runs locally with Ollama. AI can make mistakes. Check important answers.</footer></main>
 <script>
 const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
@@ -70,13 +100,15 @@ for(const [icon,title,subject,lesson,q,a,b,c] of lessons){
  add(tile,'b',title)
  add(tile,'span',subject+'  ↗')
 }
-function page(saved,focus=false){
+function page(saved,focus=false,planning=false){
+ $('#plannerPanel').hidden=!planning
+ $('#planner').classList.toggle('selected',planning)
  $('#focusPanel').hidden=!focus
  $('#focus').classList.toggle('selected',focus)
  if(focus)stats()
- $('#desk').hidden=saved||focus
+ $('#desk').hidden=saved||focus||planning
  $('#saved').hidden=!saved
- $('#home').classList.toggle('selected',!saved&&!focus)
+ $('#home').classList.toggle('selected',!saved&&!focus&&!planning)
  $('#library').classList.toggle('selected',saved)
 }
 $('#home').onclick=()=>page(false)
@@ -221,4 +253,98 @@ window.addEventListener('storage',e=>{
 stats()
 tick()
 setInterval(tick,1000)
+const localDay=()=>{
+ const d=new Date()
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+let tasks=JSON.parse(localStorage.groveTasks||'[]'), editing=null, filter='All'
+const taskName=$('#taskName'), due=$('#due')
+function clearTask(){
+ editing=null
+ $('#taskForm').reset()
+ due.value=localDay()
+ $('#saveTask').textContent='Add task'
+ $('#cancelTask').hidden=true
+}
+function saveTasks(next){
+ try{localStorage.groveTasks=JSON.stringify(next)}
+ catch{alert('Storage is full. Your change was not saved.');return false}
+ tasks=next
+ renderTasks()
+ return true
+}
+function renderTasks(){
+ const today=localDay()
+ const status=t=>t.done?'Completed':t.date<today?'Overdue':t.date===today?'Today':'Upcoming'
+ const list=$('#tasks')
+ list.replaceChildren()
+ $('#summary').textContent=tasks.filter(t=>!t.done).length+' open · '+tasks.filter(t=>status(t)==='Overdue').length+' overdue'
+ const visible=tasks.filter(t=>filter==='All'||status(t)===filter)
+ visible.sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date))
+ if(!visible.length)add(list,'p',tasks.length?'No tasks in this view.':'Add your first task above.')
+ for(const t of visible){
+  const row=add(list,'article','')
+  row.className='row'
+  const label=add(row,'label','')
+  const check=add(label,'input','')
+  check.type='checkbox'
+  check.checked=t.done
+  check.onchange=()=>{
+   if(!saveTasks(tasks.map(x=>x===t?{...x,done:check.checked}:x)))check.checked=t.done
+  }
+  add(label,t.done?'s':'b',t.name)
+  const date=new Date(t.date+'T12:00:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
+  const stamp=add(label,'div',status(t)+' · '+date)
+  if(status(t)==='Overdue')stamp.style.color='#ad412a'
+  add(row,'button','Edit',()=>{
+   editing=t.id
+   taskName.value=t.name
+   due.value=t.date
+   $('#saveTask').textContent='Save changes'
+   $('#cancelTask').hidden=false
+   taskName.focus()
+  })
+  add(row,'button','Delete',()=>{
+   if(confirm('Delete “'+t.name+'”?')&&saveTasks(tasks.filter(x=>x!==t))&&editing===t.id)clearTask()
+  })
+ }
+}
+$('#taskForm').onsubmit=e=>{
+ e.preventDefault()
+ const name=taskName.value.trim()
+ if(!name)return taskName.focus()
+ const data={name,date:due.value}
+ const next=editing?tasks.map(t=>t.id===editing?{...t,...data}:t):[...tasks,{...data,id:crypto.randomUUID(),done:false}]
+ if(saveTasks(next)){
+  clearTask()
+  $('#filters button').click()
+ }
+}
+$('#cancelTask').onclick=clearTask
+for(const button of document.querySelectorAll('#filters button')){
+ button.onclick=()=>{
+  $('#filters .selected').classList.remove('selected')
+  button.classList.add('selected')
+  filter=button.textContent
+  renderTasks()
+ }
+}
+$('#planner').onclick=()=>{
+ page(false,false,true)
+ renderTasks()
+}
+clearTask()
+let lastDay=localDay()
+setInterval(()=>{
+ if(lastDay!==localDay()){
+  lastDay=localDay()
+  renderTasks()
+ }
+},30000)
+window.addEventListener('storage',e=>{
+ if(e.key==='groveTasks'){
+  tasks=JSON.parse(e.newValue||'[]')
+  renderTasks()
+ }
+})
 </script></html>
