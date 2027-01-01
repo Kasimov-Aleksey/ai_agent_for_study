@@ -16,3 +16,7 @@ Open [Grove](http://127.0.0.1:3752). No npm dependencies or API keys are require
 The server listens on loopback and sends prompts to Ollama on port 11434. The browser stores up to 40 generated sessions in local storage, including the first 90 characters of each prompt. Remove sessions in My library. Verify AI answers and grading before relying on them.
 
 This is a local application. GitHub Pages alone cannot run its Node backend.
+
+## Focus timer
+
+Open Focus to start a 25-minute study block or a 5-minute break. Pause before switching modes. The countdown stays visible in the navigation while you study. The browser saves the deadline and completed focus sessions locally, so reloading preserves progress. History uses local calendar days.

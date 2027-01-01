@@ -4,8 +4,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fafaf6;color:#193e35;font:16px/1.5 system-ui}header,nav,.row,button{display:flex;align-items:center;gap:12px}header{justify-content:space-between;padding:18px 6%;border-bottom:1px solid #dedfd6}strong{font: bold 30px Georgia;letter-spacing:-1px}button,textarea{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:0;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:550;justify-content:center}button:hover,.selected{background:#e2ecdf}main{width:min(1080px,92%);margin:38px auto}section{position:relative;overflow:hidden;padding:44px 5%;border-radius:26px;background:#e4eedf}svg{position:absolute;bottom:0;right:0;width:61%;pointer-events:none}h1,h2{font:normal clamp(35px,4vw,55px)/1.07 Georgia;letter-spacing:-1.6px;margin:12px 0 24px}h2{font-size:30px;letter-spacing:-.7px;margin:36px 0 18px}form{position:relative;width:min(610px,100%)}small{font-size:12px;letter-spacing:2px;font-weight:bold}article,details,.tile{background:white;border:1px solid #dedfd6;border-radius:18px;padding:20px}article{box-shadow:0 6px 20px #2548320d}textarea{width:100%;border:0;resize:vertical;min-height:70px;outline-color:#60937d}.primary{background:#195442;color:white;margin-left:auto}.primary:hover{background:#29705a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tile{display:block;text-align:left;font-size:18px}.tile span{display:block;font-size:14px;color:#62726b;font-weight:400;margin-top:8px}i{display:grid;place-items:center;background:#ffebbe;width:44px;height:44px;border-radius:14px;font:26px Georgia;margin-bottom:18px}.tile:nth-child(2) i{background:#e6dffb}.tile:last-child i{background:#d7efe5}details{margin:12px 0}summary{cursor:pointer;font-weight:600}p{white-space:pre-wrap;overflow-wrap:anywhere}#out button{border:1px solid #ccdacf;margin:8px 0;text-align:left}#out{overflow-wrap:anywhere}#out article{margin-top:20px}button:disabled{opacity:.7}footer{margin:36px 0;color:#63756f;font-size:13px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:24px 4% 85px}svg{width:100%}article{padding:12px}.row{flex-wrap:wrap;gap:4px}button{padding:9px;font-size:14px}main{margin:18px auto}header{padding:12px 4%}}
+@media(max-width:480px){header{flex-direction:column;gap:4px}nav{gap:4px}}
 </style>
-<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="library">My library</button></nav></header>
+<header><strong>❦ Grove</strong><nav><button id="home" class="selected">Study</button><button id="focus">Focus</button><button id="library">My library</button></nav></header>
 <main><div id="desk">
 <section>
 <svg viewBox="0 0 700 420" aria-hidden="true">
@@ -26,6 +27,24 @@
 <div id="out" aria-live="polite"></div>
 <h2>Explore a topic</h2><div class="grid" id="topics"></div></div>
 <div id="saved" hidden></div>
+<div id="focusPanel" hidden>
+<section style="text-align:center">
+<small>FOCUS TIMER</small>
+<div class="row" style="justify-content:center;margin-top:20px">
+<button data-duration="25">Focus · 25 min</button>
+<button data-duration="5">Break · 5 min</button>
+</div>
+<div id="time" style="font:clamp(72px,14vw,132px) Georgia;font-variant-numeric:tabular-nums">25:00</div>
+<progress id="elapsed" style="width:min(360px,90%);accent-color:#195442" value="0" max="1500"></progress>
+<div class="row" style="justify-content:center;margin-top:18px">
+<button id="toggle" class="primary" style="margin:0;width:130px">Start</button>
+<button id="reset">Reset</button></div>
+<div role="status" id="notice"></div>
+</section>
+<h2>Your focus history</h2>
+<div class="grid" id="stats"></div>
+<p>Finish a 25-minute session to add it to your history. Breaks don’t count.</p>
+</div>
 <footer>Grove runs locally with Ollama. AI can make mistakes. Check important answers.</footer></main>
 <script>
 const $=s=>document.querySelector(s), out=$('#out'), input=$('textarea')
@@ -51,10 +70,13 @@ for(const [icon,title,subject,lesson,q,a,b,c] of lessons){
  add(tile,'b',title)
  add(tile,'span',subject+'  ↗')
 }
-function page(saved){
- $('#desk').hidden=saved
+function page(saved,focus=false){
+ $('#focusPanel').hidden=!focus
+ $('#focus').classList.toggle('selected',focus)
+ if(focus)stats()
+ $('#desk').hidden=saved||focus
  $('#saved').hidden=!saved
- $('#home').classList.toggle('selected',!saved)
+ $('#home').classList.toggle('selected',!saved&&!focus)
  $('#library').classList.toggle('selected',saved)
 }
 $('#home').onclick=()=>page(false)
@@ -122,4 +144,81 @@ $('form').onsubmit=async e=>{
  }catch{out.textContent='Could not generate a lesson. Check Ollama and the installed model, then retry. You can also explore a built-in topic below.'}
  finally{start.disabled=false}
 }
+$('#focus').onclick=()=>page(false,true)
+const timerKey='grove.timer'
+const fresh=minutes=>({minutes,left:minutes*60,end:0})
+let timer=JSON.parse(localStorage.getItem(timerKey))||fresh(25)
+function persist(){
+ localStorage.setItem(timerKey,JSON.stringify(timer))
+}
+function stats(){
+ const dates=JSON.parse(localStorage.groveSessions||'[]')
+ const today=new Date().toDateString()
+ const week=new Date()
+ week.setHours(0,0,0,0)
+ week.setDate(week.getDate()-6)
+ $('#stats').replaceChildren()
+ for(const [label,value] of [
+  ['Today',dates.filter(t=>new Date(t).toDateString()===today).length*25+' min'],
+  ['Last 7 days',dates.filter(t=>t>=week).length*25+' min'],
+  ['Total sessions',dates.length]
+ ]){
+  const card=add($('#stats'),'article','')
+  add(card,'small',label.toUpperCase())
+  add(card,'div','').appendChild(document.createElement('strong')).textContent=value
+ }
+}
+function tick(){
+ if(timer.end){
+  timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000))
+  if(!timer.left){
+   if(timer.minutes===25){
+    const dates=JSON.parse(localStorage.groveSessions||'[]')
+    localStorage.groveSessions=JSON.stringify([...new Set([...dates,timer.end])])
+    stats()
+   }
+   timer.end=0
+   persist()
+  }
+ }
+ const digits=n=>String(n).padStart(2,'0')
+ const time=digits(Math.floor(timer.left/60))+':'+digits(timer.left%60)
+ $('#time').textContent=time
+ $('#focus').textContent=timer.end?time:'Focus'
+ $('#toggle').textContent=timer.end?'Pause':!timer.left?'Start again':timer.left===timer.minutes*60?'Start':'Resume'
+ $('#elapsed').max=timer.minutes*60
+ $('#elapsed').value=timer.minutes*60-timer.left
+ const message=timer.left?'':timer.minutes===25?'Session complete! Time for a break.':'Break complete! Ready to focus?'
+ if($('#notice').textContent!==message)$('#notice').textContent=message
+ document.querySelectorAll('[data-duration]').forEach(btn=>{
+  btn.classList.toggle('selected',+btn.dataset.duration===timer.minutes)
+  btn.disabled=!!timer.end
+ })
+}
+function resetTimer(minutes){
+ timer=fresh(minutes)
+ persist()
+ tick()
+}
+document.querySelectorAll('[data-duration]').forEach(btn=>btn.onclick=()=>resetTimer(+btn.dataset.duration))
+$('#reset').onclick=()=>resetTimer(timer.minutes)
+$('#toggle').onclick=()=>{
+ const running=timer.end
+ tick()
+ if(running)timer.end=0
+ else{
+  if(!timer.left)timer=fresh(timer.minutes)
+  timer.end=Date.now()+timer.left*1000
+ }
+ persist()
+ tick()
+}
+window.addEventListener('storage',e=>{
+ if(e.key===timerKey&&e.newValue)timer=JSON.parse(e.newValue)
+ stats()
+ tick()
+})
+stats()
+tick()
+setInterval(tick,1000)
 </script></html>
